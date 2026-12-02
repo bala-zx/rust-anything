@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `profile --help` and `go --help` list only the languages they run (`ts`, `python`, `go`, `java`,
+  `ruby`) for `--lang`, not all eleven. `--lang php` and the other five still stop with the profiler
+  to use instead, and `go` names itself in that message, not `profile` (#1216 by @bala-zx).
 - `rust-anything obligations <repo>` lists what the original offers (exports, commands, flags,
   routes, environment variables, error paths) and the places it could not enumerate, and writes
   `rust/OBLIGATIONS.json` with `--write`. `--evidence` links each item to the recorded cases that

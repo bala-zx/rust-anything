@@ -378,3 +378,20 @@ fn go_names_itself_when_the_language_is_not_profiled() {
     );
     assert!(!stderr.contains("`profile` does not run"), "{stderr}");
 }
+
+#[test]
+fn profile_lang_php_still_names_the_profiler_to_use() {
+    let tmp = TempDir::new("profile-lang-php");
+    let out = Command::new(env!("CARGO_BIN_EXE_rust-anything"))
+        .arg("profile")
+        .arg(tmp.path())
+        .args(["--lang", "php", "--", "php", "x.php"])
+        .output()
+        .unwrap();
+    assert!(!out.status.success());
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        stderr.contains("`profile` does not run PHP workloads yet; use SPX"),
+        "{stderr}"
+    );
+}
