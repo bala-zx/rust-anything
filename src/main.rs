@@ -49,6 +49,30 @@ enum Profile {
     Android,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+enum ProfileLang {
+    #[value(name = "ts", alias = "js", alias = "typescript", alias = "javascript")]
+    Ts,
+    #[value(name = "python", alias = "py")]
+    Python,
+    Go,
+    Java,
+    #[value(name = "ruby", alias = "rb")]
+    Ruby,
+}
+
+impl From<ProfileLang> for rust_anything::lang::Lang {
+    fn from(lang: ProfileLang) -> Self {
+        match lang {
+            ProfileLang::Ts => Self::Ts,
+            ProfileLang::Python => Self::Python,
+            ProfileLang::Go => Self::Go,
+            ProfileLang::Java => Self::Java,
+            ProfileLang::Ruby => Self::Ruby,
+        }
+    }
+}
+
 #[derive(Subcommand)]
 enum Cmd {
     /// 1. Map a repository and write a ranked, ordered migration plan.
@@ -327,9 +351,9 @@ enum Cmd {
         /// Print the machine-readable report as JSON.
         #[arg(long)]
         json: bool,
-        /// Source language; detected from the repository when omitted.
+        /// source language; detected from the repository when omitted. other languages use `bridge` and `record`.
         #[arg(long, value_enum)]
-        lang: Option<rust_anything::lang::Lang>,
+        lang: Option<ProfileLang>,
         /// The workload, after `--`.
         #[arg(last = true, required = true)]
         command: Vec<String>,
@@ -353,7 +377,7 @@ enum Cmd {
         function: Option<String>,
         /// Source language; detected from the repository when omitted.
         #[arg(long, value_enum)]
-        lang: Option<rust_anything::lang::Lang>,
+        lang: Option<ProfileLang>,
         /// Generated cases per function, on top of the calls the workload makes.
         #[arg(long, default_value_t = 200)]
         count: usize,
@@ -1795,7 +1819,7 @@ fn run() -> Result<ExitCode> {
             lang,
             command,
         } => {
-            let report = rust_anything::profile::profile(&root, &command, lang)?;
+            let report = rust_anything::profile::profile(&root, &command, lang.map(Into::into))?;
             if json {
                 say!("{}", serde_json::to_string_pretty(&report)?);
             } else {
@@ -1818,7 +1842,7 @@ fn run() -> Result<ExitCode> {
             let outcome = rust_anything::go::go(&rust_anything::go::Options {
                 root: &root,
                 command: &command,
-                lang,
+                lang: lang.map(Into::into),
                 agent: agent.as_deref().filter(|a| !a.trim().is_empty()),
                 function: function.as_deref(),
                 count,
